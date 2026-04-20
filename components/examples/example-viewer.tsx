@@ -2,16 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import {
-  Check,
-  Code2,
-  Copy,
-  Maximize2,
-  MessageSquareText,
-  X,
-} from "lucide-react";
-
-type PanelMode = "code" | "prompt";
+import { Check, Copy, Maximize2, X } from "lucide-react";
 
 /** 논리 뷰포트 — iframe은 이 크기로 렌더링한 뒤 scale로 패널에 맞춤 */
 const PREVIEW_BASE_W = 1280;
@@ -74,23 +65,17 @@ export function ExampleViewer({
   title,
   description,
   html,
-  prompt,
 }: {
   title: string;
   description: string;
   html: string;
-  prompt: string;
 }) {
-  const [mode, setMode] = React.useState<PanelMode>("code");
-  const [copied, setCopied] = React.useState<PanelMode | null>(null);
+  const [copied, setCopied] = React.useState(false);
   const [fullOpen, setFullOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const shellRef = React.useRef<HTMLDivElement>(null);
   const scale = usePreviewScale(shellRef);
   const toast = useToastTimer(1600);
-
-  const rightText = mode === "code" ? html : prompt;
-  const rightLabel = mode === "code" ? "HTML 코드" : "프롬프트";
 
   React.useEffect(() => setMounted(true), []);
 
@@ -108,12 +93,12 @@ export function ExampleViewer({
     };
   }, [fullOpen]);
 
-  async function onCopy(kind: PanelMode) {
+  async function onCopy() {
     try {
-      await copyToClipboard(kind === "code" ? html : prompt);
-      setCopied(kind);
+      await copyToClipboard(html);
+      setCopied(true);
       toast.show("복사 완료");
-      window.setTimeout(() => setCopied((prev) => (prev === kind ? null : prev)), 900);
+      window.setTimeout(() => setCopied(false), 900);
     } catch {
       toast.show("복사 실패 (권한을 확인해주세요)");
     }
@@ -216,47 +201,16 @@ export function ExampleViewer({
 
         <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 px-4 py-3 dark:border-white/10">
-            <div className="inline-flex rounded-xl border border-black/5 bg-black/3 p-1 dark:border-white/10 dark:bg-white/10">
-              <button
-                type="button"
-                onClick={() => setMode("code")}
-                className={[
-                  "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                  mode === "code"
-                    ? "bg-white text-foreground shadow-sm dark:bg-black"
-                    : "text-foreground/70 hover:text-foreground",
-                ].join(" ")}
-              >
-                <Code2 className="h-4 w-4" />
-                코드 보기
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("prompt")}
-                className={[
-                  "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                  mode === "prompt"
-                    ? "bg-white text-foreground shadow-sm dark:bg-black"
-                    : "text-foreground/70 hover:text-foreground",
-                ].join(" ")}
-              >
-                <MessageSquareText className="h-4 w-4" />
-                프롬프트 보기
-              </button>
-            </div>
+            <div className="text-xs font-semibold text-foreground/80">HTML 코드</div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => onCopy(mode)}
+                onClick={onCopy}
                 className="inline-flex items-center gap-2 rounded-xl border border-black/5 bg-black/3 px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-black/6 dark:border-white/10 dark:bg-white/10 dark:hover:bg-white/15"
               >
-                {copied === mode ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-                {rightLabel} 복사
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                HTML 코드 복사
               </button>
             </div>
           </div>
@@ -265,7 +219,7 @@ export function ExampleViewer({
             <pre
               className={`${previewHeightClass} overflow-auto p-4 text-xs leading-5 text-foreground/90`}
             >
-              <code>{rightText}</code>
+              <code>{html}</code>
             </pre>
           </div>
 

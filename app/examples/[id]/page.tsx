@@ -32,7 +32,6 @@ export default async function ExampleDetailPage({
           title={example.title}
           description={example.description}
           html={example.html}
-          prompt={example.prompt}
         />
       </main>
     </div>
